@@ -1,0 +1,40 @@
+server:
+  port: 8088
+
+spring:
+  application:
+    name: ms-digitalfix-kafka-admin
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092,localhost:9093,localhost:9094}
+    client-id: ms-digitalfix-kafka-admin
+    admin:
+      # Si el cluster no esta, la app arranca igual (responde 503 hasta que vuelva)
+      fail-fast: false
+      properties:
+        request.timeout.ms: 8000
+        default.api.timeout.ms: 10000
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+digitalfix:
+  kafka-admin:
+    # Tiempo maximo por operacion contra el cluster antes de responder 503
+    operation-timeout: 10s
+    # Topicos del sistema: no se pueden eliminar ni cambiar su numero de particiones
+    # desde la API (romperia los flujos y el reparto por clave). Si se pueden ajustar configs.
+    protected-topics: workorders.events,audit.timeline
+    protected-suffixes: .DLT
+    # Limites de seguridad al crear/ampliar
+    max-partitions: 12
+    max-replication-factor: 3
+    # Configuraciones de topico que la API permite fijar (lista blanca)
+    allowed-configs: >-
+      retention.ms,retention.bytes,cleanup.policy,min.insync.replicas,segment.bytes,segment.ms,
+      min.compaction.lag.ms,delete.retention.ms,max.message.bytes,compression.type
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
