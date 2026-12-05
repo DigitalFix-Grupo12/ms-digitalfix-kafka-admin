@@ -14,8 +14,8 @@ jobs:
   test:
     name: Compilar y ejecutar tests
     runs-on: ubuntu-latest
-    # Los tests no necesitan un broker: AmqpAdmin y el cliente de
-    # Management API se simulan con Mockito.
+    # Los tests de integracion levantan un cluster Kafka embebido de 3 brokers
+    # (spring-kafka-test): no necesitan Docker ni un broker externo.
     steps:
       - uses: actions/checkout@v4
 

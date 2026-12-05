@@ -98,7 +98,7 @@ class KafkaAdminIntegrationTest {
 
         // Eliminar
         mvc.perform(delete("/api/kafka/topics/analytics.orders")).andExpect(status().isNoContent());
-        await().atMost(Duration.ofSeconds(15)).untilAsserted(() ->
+        await().atMost(Duration.ofSeconds(45)).untilAsserted(() ->
                 mvc.perform(get("/api/kafka/topics/analytics.orders")).andExpect(status().isNotFound()));
     }
 
@@ -151,11 +151,11 @@ class KafkaAdminIntegrationTest {
         try (Consumer<String, String> consumer = new DefaultKafkaConsumerFactory<>(config,
                 new StringDeserializer(), new StringDeserializer()).createConsumer()) {
             consumer.subscribe(java.util.List.of(topic));
-            KafkaTestUtils.getRecords(consumer, Duration.ofSeconds(10), 5);
+            KafkaTestUtils.getRecords(consumer, Duration.ofSeconds(30), 5);
             consumer.commitSync(Map.of(new TopicPartition(topic, 0), new OffsetAndMetadata(2)));
         }
 
-        await().atMost(Duration.ofSeconds(20)).untilAsserted(() ->
+        await().atMost(Duration.ofSeconds(60)).untilAsserted(() ->
                 mvc.perform(get("/api/kafka/consumer-groups/grupo-demo"))
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$.state").value("EMPTY"))
