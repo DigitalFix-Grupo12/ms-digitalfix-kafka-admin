@@ -221,7 +221,7 @@ public class KafkaAdminService {
         get(admin.createPartitions(Map.of(name, NewPartitions.increaseTo(total))).all());
         log.info("[ADMIN] {} aumento las particiones de {}: {} -> {}", user, name, current.partitions(), total);
         return retryDescribe(name, "Particiones aumentadas de %d a %d. Ojo: las claves nuevas pueden caer en otra particion."
-                .formatted(current.partitions(), total));
+                .formatted(current.partitions(), total), total);
     }
 
     // ------------------------------------------------------------------ consumer groups
@@ -398,11 +398,21 @@ public class KafkaAdminService {
 
     /** Tras crear o ampliar, la metadata tarda unos ms en propagarse a todos los brokers. */
     private TopicDetail retryDescribe(String name, String note) {
+        return retryDescribe(name, note, 0);
+    }
+
+    /**
+     * Los metadatos del broker que responde se actualizan de forma asincrona:
+     * justo despues de crear un topico o aumentar sus particiones puede
+     * devolver la vista anterior. Se reintenta hasta ver el cambio aplicado.
+     */
+    private TopicDetail retryDescribe(String name, String note, int minPartitions) {
         RuntimeException last = null;
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < 25; i++) {
             try {
                 TopicDetail detail = describeTopic(name, note);
-                if (detail.partitionDetails().stream().allMatch(p -> p.leader() >= 0)) return detail;
+                if (detail.partitions() >= minPartitions
+                        && detail.partitionDetails().stream().allMatch(p -> p.leader() >= 0)) return detail;
             } catch (AdminExceptions.NotFound ex) {
                 last = ex;
             }
